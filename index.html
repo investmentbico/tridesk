@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twin Desk</title>
+<style>
+:root{
+  --bg:#040806; --pane:#07100c; --pane2:#0a1711; --line:#15291f; --line2:#1d3a2c;
+  --ink:#dff5ea; --ink2:#7fae99;
+  /* AMARELO NOS APAGADOS. Medido contra o fundo #040806: --ink3 dava 3,85:1 e
+     --ink4 dava 2,15:1 -- abaixo do minimo de 4,5:1 para texto. Nao era
+     impressao: a coluna QUANDO e os rotulos eram ilegiveis de verdade.
+     Agora --ink3 9,82:1 e --ink4 6,92:1, os dois acima do limite, mantendo a
+     hierarquia (ink3 mais claro que ink4).                                */
+  --ink3:#e0ad45; --ink4:#c08f30;
+  --mint:#3ddc97; --mint2:#5ff0b4; --rose:#ff5b9e; --amber:#ffb547;
+  --sky:#5aa9ff;
+  --up:#3ddc97; --dn:#ff5b9e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{color:var(--ink);font:11px/1.35 "SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.02em;overflow-x:hidden}
+.mono{font-variant-numeric:tabular-nums}
+::selection{background:var(--mint);color:#04120b}
+
+/* ── barra de topo ─────────────────────────────────── */
+#top{display:flex;align-items:center;gap:0;background:linear-gradient(180deg,#081510,#040c08);
+  border-bottom:1px solid var(--line2);position:sticky;top:0;z-index:40;flex-wrap:wrap}
+#brand{display:flex;align-items:baseline;gap:9px;padding:9px 14px;white-space:nowrap}
+#brand b{font-size:15px;letter-spacing:.1em;font-weight:700}
+#brand i{font-style:normal;color:var(--mint);font-size:15px;letter-spacing:.14em;font-weight:700}
+#brand s{text-decoration:none;color:var(--ink4);font-size:8px;letter-spacing:.22em}
+.stat{padding:7px 13px;border-left:1px solid var(--line);white-space:nowrap}
+.stat i{display:block;font-style:normal;font-size:7px;letter-spacing:.2em;color:var(--ink4)}
+.stat b{font-size:13px;font-weight:600}
+.stat s{display:block;text-decoration:none;font-size:7px;color:var(--ink4);
+  letter-spacing:.06em;margin-top:1px}
+.stat.big{background:#0a1a13;border-left:2px solid var(--mint);padding:6px 16px}
+.stat.big b{font-size:19px;letter-spacing:.01em}
+.stat.big i{color:var(--ink3)}
+#top .sp{margin-left:auto}
+#clock{padding:7px 16px;border-left:1px solid var(--line);font-size:19px;font-weight:700;
+  letter-spacing:.06em;color:var(--mint)}
+.live{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:2px;
+  background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.32);
+  font-size:8px;letter-spacing:.2em;color:var(--mint2);white-space:nowrap}
+.beat{width:5px;height:5px;border-radius:50%;background:var(--mint);
+  box-shadow:0 0 8px var(--mint);animation:bt 1.6s infinite}
+@keyframes bt{0%,100%{opacity:1}50%{opacity:.2}}
+#kill{margin:0 10px;padding:6px 13px;background:rgba(255,91,158,.08);color:var(--rose);
+  border:1px solid rgba(255,91,158,.4);border-radius:2px;font:inherit;font-size:8px;
+  letter-spacing:.2em;font-weight:700;cursor:pointer;transition:.12s;white-space:nowrap}
+#kill:hover{background:var(--rose);color:#12040a}
+#kill.armed{background:var(--rose);color:#12040a;animation:pul .5s infinite}
+@keyframes pul{0%,100%{box-shadow:0 0 0 rgba(255,91,158,.9)}50%{box-shadow:0 0 22px rgba(255,91,158,.9)}}
+#kill:disabled{opacity:.4;cursor:wait;animation:none}
+
+/* ── fita ─────────────────────────────────── */
+#tape{display:flex;overflow-x:auto;background:#030906;border-bottom:1px solid var(--line);
+  font-size:8px;scrollbar-width:none}
+#tape::-webkit-scrollbar{display:none}
+#tape div{padding:4px 11px;border-right:1px solid var(--line);color:var(--ink4);
+  letter-spacing:.12em;white-space:nowrap}
+#tape div em{font-style:normal;color:var(--ink);margin-left:6px}
+
+/* ── painel ─────────────────────────────────── */
+.pane{background:linear-gradient(180deg,var(--pane2),var(--pane));
+  border:1px solid var(--line);position:relative;overflow:hidden}
+.ph{display:flex;align-items:center;gap:9px;padding:0 10px 0 0;border-bottom:1px solid var(--line);
+  font-size:8px;letter-spacing:.2em;color:var(--ink4);white-space:nowrap}
+.ph .n{background:var(--mint);color:#04120b;padding:4px 7px;font-weight:700;
+  letter-spacing:.08em;font-size:9px}
+.ph .n.b{background:var(--rose);color:#12040a}
+.ph .n.c{background:var(--amber);color:#1a1204}
+.ph .n.d{background:var(--sky);color:#04101c}
+.ph b{color:var(--mint2);letter-spacing:.2em;font-weight:600}
+.ph .sub{color:var(--ink4);overflow:hidden;text-overflow:ellipsis}
+.ph .r{margin-left:auto;color:var(--ink3)}
+.pb{padding:9px 11px}
+
+/* ── grade ─────────────────────────────────── */
+#desks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line)}
+@media(max-width:1500px){#desks{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){#desks{grid-template-columns:1fr}}
+.deskhead{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.pnl{font-size:31px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.deskhead .pct{font-size:12px;font-weight:600}
+.deskhead .cfg{margin-left:auto;font-size:8px;letter-spacing:.14em;color:var(--ink3)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:11px}
+.kpi i{display:block;font-style:normal;font-size:7px;letter-spacing:.18em;color:var(--ink4)}
+.kpi b{font-size:14px;font-weight:600}
+.spark{display:block;width:100%;height:40px;margin-top:9px}
+
+.row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;
+  border-bottom:1px solid #0b1813;font-size:9px}
+.row:last-child{border:0}
+.row span{color:var(--ink3)}
+.row b{font-weight:600}
+.long{color:var(--up)}.short{color:var(--rose)}.muted{color:var(--ink4)}
+
+.ev{display:flex;gap:7px;padding:2.5px 10px;border-bottom:1px solid #0a1510;align-items:flex-start}
+.ev u{width:2px;align-self:stretch;text-decoration:none;flex-shrink:0;background:var(--ink4)}
+.ev time{color:var(--ink4);flex-shrink:0;font-size:8px}
+.ev span{color:var(--ink2);font-size:9px;word-break:break-word}
+.ev.entry u,.ev.fill u{background:var(--mint)} .ev.entry span,.ev.fill span{color:var(--ink)}
+.ev.lock u{background:var(--amber)} .ev.lock span{color:var(--amber)}
+.ev.stop u{background:var(--amber)} .ev.target u{background:var(--mint2)}
+.ev.error u{background:var(--rose)} .ev.error span{color:var(--rose)}
+.ev.flat u{background:var(--ink3)}
+.feed{max-height:188px;overflow-y:auto}
+.feed::-webkit-scrollbar{width:2px}.feed::-webkit-scrollbar-thumb{background:var(--line2)}
+
+#mid{display:grid;grid-template-columns:1fr 290px;gap:1px;background:var(--line);
+  border-top:1px solid var(--line)}
+@media(max-width:1100px){#mid{grid-template-columns:1fr}}
+#heat{display:block;width:100%;height:250px}
+#chips{display:flex;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{padding:3px 10px;border:1px solid var(--line2);font-size:8px;letter-spacing:.14em;
+  color:var(--ink3);cursor:pointer;transition:.12s;background:transparent}
+.chip.on{background:var(--mint);color:#04120b;border-color:var(--mint);font-weight:700}
+.chip:hover{color:var(--ink)}
+
+#bot{display:grid;grid-template-columns:1fr 1fr 320px;gap:1px;background:var(--line);
+  border-top:1px solid var(--line)}
+@media(max-width:1100px){#bot{grid-template-columns:1fr}}
+.gauge{margin-bottom:9px}
+.gauge .t{display:flex;justify-content:space-between;font-size:8px;color:var(--ink4);margin-bottom:3px}
+.gauge .t b{color:var(--ink);font-weight:600}
+.trk{height:3px;background:#0d1d16;overflow:hidden}
+.fil{height:100%;transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+/* CAMADA SIMULADA: tracejada e dessaturada de proposito, para nunca ser
+   confundida com a conta de papel ao vivo logo acima. */
+#btwrap{display:grid;grid-template-columns:1fr;background:var(--line);
+  border-top:1px solid var(--line)}
+#btwrap .pane{border-left:2px dashed #2a3f33}
+#btwrap .ph b{color:var(--ink3)}
+#bt-per{color:#6b7f74}
+#bt-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+@media(max-width:900px){#bt-cards{grid-template-columns:1fr}}
+.btc{border:1px dashed #2a3f33;padding:8px 10px}
+.btc i{display:block;font-size:7px;color:var(--ink4);letter-spacing:.17em;font-style:normal}
+.btc b{display:block;font-size:15px;font-weight:600;margin:2px 0 4px}
+.btc s{display:block;font-size:8px;color:var(--ink4);text-decoration:none}
+#bt-curva{width:100%;display:block;margin-top:4px}
+
+table{width:100%;border-collapse:collapse;font-size:9px}
+th{text-align:left;font-size:7px;color:var(--ink4);letter-spacing:.17em;font-weight:400;
+  padding:4px 11px;border-bottom:1px solid var(--line)}
+td{padding:4px 11px;border-bottom:1px solid #0a1510}
+
+#mk{display:flex;align-items:center;background:#030906;border-top:1px solid var(--line);
+  height:22px;overflow:hidden}
+#mkr{display:flex;gap:26px;white-space:nowrap;animation:roll 50s linear infinite;
+  padding-left:12px;font-size:8px;letter-spacing:.2em;color:var(--ink4)}
+#mkr b{color:var(--mint2);font-weight:400}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#mode{margin-left:auto;padding:0 12px;font-size:8px;letter-spacing:.18em;color:var(--amber);
+  white-space:nowrap;flex-shrink:0;background:#030906}
+
+#toasts{position:fixed;right:12px;bottom:12px;z-index:99;display:flex;flex-direction:column;
+  gap:7px;align-items:flex-end}
+.toast{background:rgba(7,16,12,.97);border:1px solid var(--mint);border-left-width:3px;
+  padding:9px 15px;box-shadow:0 10px 44px rgba(0,0,0,.95);animation:ti .3s;max-width:330px}
+.toast.loss{border-color:var(--rose)}
+.toast b{display:block;font-size:11px;letter-spacing:.13em}
+.toast i{font-style:normal;font-size:8px;color:var(--ink4);letter-spacing:.1em}
+@keyframes ti{from{opacity:0;transform:translateX(36px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ── GRITO DO FEED ──────────────────────────────────────────────────────
+   Alto de proposito: barra cheia, vermelho forte, piscando devagar. O erro
+   que ele cobre (preco velho mostrado como vivo) e' silencioso por natureza,
+   entao o aviso tem de ser impossivel de nao ver. Em prefers-reduced-motion
+   a regra acima mata a animacao e a barra fica fixa -- continua legivel. */
+#feed-morto{background:#4a0d16;border-top:2px solid var(--rose);
+  border-bottom:2px solid var(--rose);padding:9px 14px;animation:fmp 1.4s infinite}
+#feed-morto .fm-titulo{color:#ffd9df;font-size:12px;font-weight:700;letter-spacing:.14em}
+#feed-morto .fm-linha{color:#ff9fb0;font-size:9.5px;letter-spacing:.07em;margin-top:3px}
+@keyframes fmp{0%,100%{background:#4a0d16}50%{background:#6b1221}}
+/* Preco velho perde a cor e ganha risco: quem bater o olho na fita ja ve
+   que aquele numero nao vale, mesmo sem ler a barra. */
+#tape div.velho em{color:var(--ink4)!important;text-decoration:line-through}
+</style></head><body>
+
+<div id="top">
+  <div id="brand"><b>TRI</b><i>DESK</i><s>A/B/C/D1 LIVE</s></div>
+  <!-- TOTAL primeiro e maior: e' o numero que responde "como foi o dia",
+       e faltava. Sem ele o topo obrigava a somar tres numeros de cabeca. -->
+  <div class="stat big"><i>TOTAL</i><b id="t-tot">—</b><s id="t-tot-sub">—</s></div>
+  <div class="stat"><i>DESK A</i><b id="t-a">—</b><s id="t-a-s">—</s></div>
+  <div class="stat"><i>DESK B</i><b id="t-b">—</b><s id="t-b-s">—</s></div>
+  <div class="stat"><i>DESK C</i><b id="t-c">—</b><s id="t-c-s">—</s></div>
+  <div class="stat"><i>DESK D1</i><b id="t-d1">—</b><s id="t-d1-s">—</s></div>
+  <div class="stat"><i>HOJE</i><b id="t-hoje">—</b><s id="t-hoje-sub">—</s></div>
+  <div class="stat"><i>LIDERANDO</i><b id="t-edge">—</b></div>
+  <div class="stat"><i>JANELA</i><b id="t-win">09:35–11:30</b></div>
+  <div class="sp"></div>
+  <div class="stat"><span class="live"><span class="beat"></span><span id="t-live">LIVE</span></span><s id="t-idade">conectando…</s></div>
+  <div class="stat"><i>MODO</i><b style="color:var(--ink3)">SOMENTE LEITURA</b></div>
+  <div id="clock" class="mono">--:--:--</div>
+</div>
+
+<!-- GRITO DO FEED. Fica escondido enquanto o preco e' de agora. Quando o
+     feed morre ele toma a largura toda, acima de tudo: em 22/12 o OAuth caiu
+     as 23:52 e o painel seguiu pintando o ultimo preco de verde por 15 horas,
+     sem nada na tela para desconfiar. -->
+<div id="feed-morto" hidden>
+  <div class="fm-titulo">⚠ FEED MORTO — O PREÇO ABAIXO NÃO É DE AGORA</div>
+  <div class="fm-linha mono" id="fm-detalhe"></div>
+</div>
+
+<div id="tape"></div>
+<div style="padding:6px 12px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--ink4);border-bottom:1px solid var(--line)">CASCA PUBLICADA 26/12/2026 15:19 EST · SOMENTE LEITURA · PAPEL, SEM DINHEIRO REAL · DADO AO VIVO PELO WORKER DA CLOUDFLARE: A PAGINA BUSCA A CADA 2s E O MAC EMPURRA A CADA 2s NA JANELA · O RELOGIO NO TOPO DIZ A IDADE REAL DO DADO</div>
+
+<div id="desks">
+  <div class="pane">
+    <div class="ph"><span class="n">01</span><b>DESK A</b><span class="sub" id="a-cfg">—</span><span class="r" id="a-live">—</span></div>
+    <div class="pb">
+      <div class="deskhead"><div class="pnl mono" id="a-pnl">—</div>
+        <div class="pct mono" id="a-pct">—</div>
+        <div class="cfg" id="a-saldo">—</div></div>
+      <canvas class="spark" id="a-spark"></canvas>
+      <div class="kpi">
+        <div><i>TRADES</i><b class="mono" id="a-n">—</b></div>
+        <div><i>ACERTO</i><b class="mono" id="a-hit">—</b></div>
+        <div><i>ABERTAS</i><b class="mono" id="a-pos">—</b></div>
+        <div><i>TAXAS</i><b class="mono" id="a-fee">—</b></div>
+      </div>
+      <div style="margin-top:11px" id="a-rows"></div>
+    </div>
+    <div class="ph" style="border-top:1px solid var(--line)"><span class="n">04</span><b>TRACE A</b></div>
+    <div class="feed" id="a-feed"></div>
+  </div>
+
+  <div class="pane">
+    <div class="ph"><span class="n b">02</span><b>DESK B</b><span class="sub" id="b-cfg">—</span><span class="r" id="b-live">—</span></div>
+    <div class="pb">
+      <div class="deskhead"><div class="pnl mono" id="b-pnl">—</div>
+        <div class="pct mono" id="b-pct">—</div>
+        <div class="cfg" id="b-saldo">—</div></div>
+      <canvas class="spark" id="b-spark"></canvas>
+      <div class="kpi">
+        <div><i>TRADES</i><b class="mono" id="b-n">—</b></div>
+        <div><i>ACERTO</i><b class="mono" id="b-hit">—</b></div>
+        <div><i>ABERTAS</i><b class="mono" id="b-pos">—</b></div>
+        <div><i>TAXAS</i><b class="mono" id="b-fee">—</b></div>
+      </div>
+      <div style="margin-top:11px" id="b-rows"></div>
+    </div>
+    <div class="ph" style="border-top:1px solid var(--line)"><span class="n b">05</span><b>TRACE B</b></div>
+    <div class="feed" id="b-feed"></div>
+  </div>
+
+  <div class="pane">
+    <div class="ph"><span class="n c">03</span><b>DESK C</b><span class="sub" id="c-cfg">—</span><span class="r" id="c-live">—</span></div>
+    <div class="pb">
+      <div class="deskhead"><div class="pnl mono" id="c-pnl">—</div>
+        <div class="pct mono" id="c-pct">—</div>
+        <div class="cfg" id="c-saldo">—</div></div>
+      <canvas class="spark" id="c-spark"></canvas>
+      <div class="kpi">
+        <div><i>TRADES</i><b class="mono" id="c-n">—</b></div>
+        <div><i>ACERTO</i><b class="mono" id="c-hit">—</b></div>
+        <div><i>ABERTAS</i><b class="mono" id="c-pos">—</b></div>
+        <div><i>TAXAS</i><b class="mono" id="c-fee">—</b></div>
+      </div>
+      <div style="margin-top:11px" id="c-rows"></div>
+    </div>
+    <div class="ph" style="border-top:1px solid var(--line)"><span class="n c">06</span><b>TRACE C</b></div>
+    <div class="feed" id="c-feed"></div>
+  </div>
+
+  <div class="pane">
+    <div class="ph"><span class="n d">D1</span><b>DESK D1</b><span class="sub" id="d1-cfg">—</span><span class="r" id="d1-live">—</span></div>
+    <div class="pb">
+      <div class="deskhead"><div class="pnl mono" id="d1-pnl">—</div>
+        <div class="pct mono" id="d1-pct">—</div>
+        <div class="cfg" id="d1-saldo">—</div></div>
+      <canvas class="spark" id="d1-spark"></canvas>
+      <div class="kpi">
+        <div><i>TRADES</i><b class="mono" id="d1-n">—</b></div>
+        <div><i>ACERTO</i><b class="mono" id="d1-hit">—</b></div>
+        <div><i>ABERTAS</i><b class="mono" id="d1-pos">—</b></div>
+        <div><i>TAXAS</i><b class="mono" id="d1-fee">—</b></div>
+      </div>
+      <div style="margin-top:11px" id="d1-rows"></div>
+    </div>
+    <div class="ph" style="border-top:1px solid var(--line)"><span class="n d">D1</span><b>TRACE D1</b></div>
+    <div class="feed" id="d1-feed"></div>
+  </div>
+</div>
+
+<div id="mid">
+  <div class="pane">
+    <div class="ph"><span class="n">07</span><b>O MAPA</b><span class="sub" id="h-sub">— preço, VWAP e os níveis que o bot usa</span><span class="r" id="h-px">—</span></div>
+    <div id="chips"></div>
+    <canvas id="heat"></canvas>
+  </div>
+  <div class="pane">
+    <div class="ph"><span class="n">08</span><b>MOTOR</b><span class="sub">— portões ao vivo; o sinal exibido é o do desk A</span></div>
+    <div class="pb" id="engine"></div>
+  </div>
+</div>
+
+<div id="bot">
+  <div class="pane">
+    <div class="ph"><span class="n">09</span><b>POSIÇÕES ABERTAS</b></div>
+    <table><thead><tr><th>DESK</th><th>CONTRATO</th><th>QTD</th><th>LADO</th><th>ENTRADA</th></tr></thead>
+      <tbody id="pos"></tbody></table>
+  </div>
+  <div class="pane">
+    <div class="ph"><span class="n">10</span><b>ÚLTIMOS TRADES</b></div>
+    <table><thead><tr><th>DESK</th><th>CONTRATO</th><th>SAÍDA</th><th>LÍQUIDO</th></tr></thead>
+      <tbody id="fills"></tbody></table>
+  </div>
+  <div class="pane">
+    <div class="ph"><span class="n">11</span><b>PLACAR</b><span class="sub">— mesmo mercado, estratégias diferentes</span></div>
+    <div class="pb" id="placar"></div>
+  </div>
+</div>
+
+<!-- CAMADA SIMULADA. Separada do ao vivo de proposito: estes trades vem do
+     backtest de 12 meses com a config atual, nao da conta de papel. A conta de
+     papel e' so o que o bot executou contra preco ao vivo. -->
+<div id="btwrap">
+  <div class="pane" style="grid-column:1/-1">
+    <div class="ph"><span class="n">12</span><b>HISTÓRICO SIMULADO</b>
+      <span class="sub" id="bt-per">— backtest, não foi executado</span></div>
+    <div class="pb">
+      <div id="bt-cards"></div>
+      <canvas id="bt-curva" height="120"></canvas>
+      <table style="margin-top:10px"><thead><tr><th>DESK</th><th>PERNA</th>
+        <th>LADO</th><th>SAÍDA</th><th>LÍQUIDO</th><th>QUANDO</th></tr></thead>
+        <tbody id="bt-fills"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div id="mk"><div id="mkr"></div><div id="mode">● <span id="m-txt">PAPEL · PREÇO AO VIVO</span></div></div>
+<div id="toasts"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const money=v=>(v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const m0=v=>(v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0});
+let S={}, prev={A:{},B:{},C:{},D1:{}}, first=true, voz=false, hist={A:[],B:[],C:[],D1:[]}, foco=null;
+
+/* ═══════════ VOZ ═══════════
+   Inglês, feminina, natural. Duas falas: lado na entrada, e o resultado na
+   saída — agora dizendo QUAL desk, porque são dois.                     */
+let V=null;
+function pickV(){
+  const v=speechSynthesis.getVoices(); if(!v.length) return;
+  for(const n of ["Samantha","Ava","Allison","Serena","Zoe","Karen","Moira",
+                  "Victoria","Google US English","Microsoft Aria"]){
+    const m=v.find(x=>x.name.includes(n)&&/^en/i.test(x.lang));
+    if(m){V=m;return}
+  }
+  V=v.find(x=>/^en-US/i.test(x.lang))||v[0];
+}
+speechSynthesis.onvoiceschanged=pickV; pickV();
+window.__said=[];
+function say(t){ return;
+  window.__said.push(t); if(!voz) return;
+  try{const u=new SpeechSynthesisUtterance(t);
+    if(V)u.voice=V; u.lang="en-US"; u.rate=1.12; u.pitch=1.0;
+    speechSynthesis.speak(u);}catch(e){}
+}
+["click","keydown"].forEach(e=>addEventListener(e,()=>{
+  if(voz)return; voz=true; pickV();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));},{once:true}));
+
+function toast(t,s,loss){
+  const d=document.createElement("div");
+  d.className="toast"+(loss?" loss":""); d.innerHTML=`<b>${t}</b><i>${s||""}</i>`;
+  $("#toasts").appendChild(d);
+  setTimeout(()=>{d.style.transition=".4s";d.style.opacity=0;
+    setTimeout(()=>d.remove(),400)},5400);
+}
+
+/* ═══════════ gráficos ═══════════ */
+function spark(cv,arr,up){
+  const x=cv.getContext("2d"),W=cv.width=cv.offsetWidth*2,H=cv.height=80;
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
+  if(!arr||arr.length<2){
+    x.strokeStyle="#1d3a2c";x.setLineDash([4,4]);x.beginPath();
+    x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);return}
+  const mn=Math.min(...arr),mx=Math.max(...arr),rg=(mx-mn)||1;
+  const px=i=>i/(arr.length-1)*W, py=v=>H-7-((v-mn)/rg)*(H-14);
+  x.beginPath();arr.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));
+  x.strokeStyle=up?"#3ddc97":"#ff5b9e";x.lineWidth=2.2;x.stroke();
+  x.lineTo(W,H);x.lineTo(0,H);x.closePath();
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,up?"rgba(61,220,151,.22)":"rgba(255,91,158,.22)");
+  g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fill();
+  x.fillStyle=up?"#5ff0b4":"#ff5b9e";
+  x.beginPath();x.arc(px(arr.length-1),py(arr[arr.length-1]),3,0,7);x.fill();
+}
+
+/* ═══════════ O MAPA ═══════════
+   Mapa de calor de VOLUME POR PREÇO ao longo do tempo. Cada coluna é uma
+   barra; cada célula, quanto volume passou naquela faixa de preço. É o
+   equivalente honesto do "liquidation map": onde o mercado negociou de
+   verdade, com o dado que já temos. A linha branca é o preço, a laranja o
+   VWAP, e as faixas são os níveis de sessão que o sleeve de nível usa.    */
+let mapT=0, mapRAF=null;
+function mapa(d){
+  const cv=$("#heat"),x=cv.getContext("2d");
+  const W=cv.width=cv.offsetWidth*2,H=cv.height=500;
+  x.setTransform(1,0,0,1,0,0);
+  x.fillStyle="#040806";x.fillRect(0,0,W,H);
+  const k=foco||Object.keys(d.bars||{})[0];
+  const bars=(d.bars||{})[k];
+  if(!bars||bars.length<5){
+    x.fillStyle="#2d4d3f";x.font="19px ui-monospace,monospace";x.textAlign="center";
+    x.fillText("aquecendo o feed…",W/2,H/2);return}
+
+  const hi=Math.max(...bars.map(b=>b.h)),lo=Math.min(...bars.map(b=>b.l));
+  const rg=(hi-lo)||1, pad=24;
+  const py=v=>pad+(hi-v)/rg*(H-pad*2);
+  const ROWS=46, cw=W/bars.length, rh=(H-pad*2)/ROWS;
+
+  // célula = volume que passou naquela faixa naquela barra
+  const grid=bars.map(b=>{
+    const col=new Array(ROWS).fill(0);
+    const a=Math.floor((hi-b.h)/rg*ROWS), z=Math.ceil((hi-b.l)/rg*ROWS);
+    const n=Math.max(z-a,1), v=(b.v||1)/n;
+    for(let r=Math.max(a,0);r<Math.min(z,ROWS);r++) col[r]=v;
+    return col});
+  const mx=Math.max(...grid.flat())||1;
+
+  x.globalCompositeOperation="lighter";
+  grid.forEach((col,i)=>{
+    col.forEach((v,r)=>{
+      if(!v)return;
+      const t=Math.pow(v/mx,.55);
+      // mint -> âmbar -> rosa conforme a densidade sobe
+      const R=Math.round(61+194*t*t), G=Math.round(220-120*t), B=Math.round(151-40*t);
+      x.fillStyle=`rgba(${R},${G},${B},${.10+.72*t})`;
+      x.fillRect(i*cw,pad+r*rh,Math.ceil(cw)+.5,rh+.5)})});
+  x.globalCompositeOperation="source-over";
+
+  // varredura: uma faixa de luz que percorre o mapa
+  mapT+=.004; const sx=((mapT%1)*W);
+  const gr=x.createLinearGradient(sx-70,0,sx+70,0);
+  gr.addColorStop(0,"rgba(95,240,180,0)");
+  gr.addColorStop(.5,"rgba(95,240,180,.10)");
+  gr.addColorStop(1,"rgba(95,240,180,0)");
+  x.fillStyle=gr;x.fillRect(sx-70,pad,140,H-pad*2);
+
+  // escala de preço
+  for(let i=0;i<=5;i++){const y=pad+(H-pad*2)*i/5;
+    x.strokeStyle="rgba(21,41,31,.75)";x.lineWidth=1;
+    x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();
+    x.fillStyle="#2d4d3f";x.font="14px ui-monospace,monospace";x.textAlign="left";
+    x.fillText((hi-rg*i/5).toFixed(1),8,y-5)}
+
+  // preço
+  x.beginPath();
+  bars.forEach((b,i)=>{const px=i*cw+cw/2,yy=py(b.c);i?x.lineTo(px,yy):x.moveTo(px,yy)});
+  x.strokeStyle="rgba(240,255,248,.92)";x.lineWidth=2.2;x.stroke();
+
+  // VWAP
+  const ind=(d.indicators||{})[k]||{};
+  if(ind.vwap){const vy=py(ind.vwap);
+    x.strokeStyle="rgba(255,181,71,.7)";x.setLineDash([10,7]);x.lineWidth=2;
+    x.beginPath();x.moveTo(0,vy);x.lineTo(W,vy);x.stroke();x.setLineDash([]);
+    x.fillStyle="#ffb547";x.font="700 13px ui-monospace,monospace";x.textAlign="left";
+    x.fillText("VWAP "+ind.vwap.toFixed(2),10,vy-7)}
+
+  // último preço
+  const last=bars[bars.length-1].c,ly=py(last);
+  x.fillStyle="#3ddc97";x.fillRect(W-128,ly-13,128,26);
+  x.fillStyle="#04120b";x.font="700 15px ui-monospace,monospace";x.textAlign="center";
+  x.fillText(last.toFixed(2),W-64,ly+5);
+
+  // o bichinho: anda com o preço, muda de cor quando há posição aberta
+  const aberto=Object.values(d.desks||{}).some(v=>(v.pos||[]).length);
+  const bx=W-215+Math.sin(mapT*5)*9, by=ly+Math.cos(mapT*4)*7;
+  mascote(x,bx,by,aberto?"#ff5b9e":"#3ddc97",1.9);
+
+  $("#h-px").textContent=k+"  "+last.toFixed(2);
+}
+
+/* bichinho de pixel, desenhado à mão — 1 unidade = 1 pixel do sprite */
+function mascote(x,cx,cy,cor,s){
+  const P=(a,b,w,h)=>x.fillRect(cx+a*s,cy+b*s,w*s,h*s);
+  x.fillStyle=cor;
+  P(-4,-5,8,1); P(-5,-4,10,7); P(-4,3,8,1);
+  P(-6,-3,1,4); P(5,-3,1,4);
+  x.fillStyle="#040806";
+  P(-3,-2,2,3); P(1,-2,2,3);
+  x.fillStyle=cor; P(-1,1,2,1);
+}
+
+/* ═══════════ render ═══════════ */
+function renderDesk(id,d,o){
+  const up=(d.pnl||0)>=0;
+  $(`#${id}-pnl`).textContent=(up?"+":"")+money(d.pnl||0);
+  $(`#${id}-pnl`).style.color=up?"var(--up)":"var(--dn)";
+  $(`#${id}-pct`).textContent=((d.pnl_pct||0)>=0?"+":"")+(d.pnl_pct||0).toFixed(2)+"%";
+  $(`#${id}-pct`).style.color=up?"var(--up)":"var(--dn)";
+  $(`#${id}-saldo`).textContent="SALDO "+money(d.saldo||0);
+  $(`#${id}-n`).textContent=d.trades??"—";
+  $(`#${id}-hit`).textContent=d.trades?d.win_rate.toFixed(0)+"%":"—";
+  $(`#${id}-pos`).textContent=(d.pos||[]).length;
+  $(`#${id}-fee`).textContent=m0(d.fees||0);
+  const lv=$(`#${id}-live`);
+  lv.textContent=d.vivo?"● ATIVO":"○ PARADO";
+  lv.style.color=d.vivo?"var(--mint)":"var(--rose)";
+  hist[o].push(d.saldo||20000); if(hist[o].length>140)hist[o].shift();
+  spark($(`#${id}-spark`),hist[o],up);
+  $(`#${id}-rows`).innerHTML=((d.pos||[]).map(p=>{
+    const lg=String(p.dir).toLowerCase()==="long";
+    return `<div class="row"><span>${p.symbol}</span>
+      <b class="${lg?"long":"short"}">${lg?"LONG":"SHORT"} ${p.qty} @ ${p.avg}</b></div>`;
+  }).join("")+(d.ordens||[]).map(x=>
+    `<div class="row"><span>${x.tipo} em repouso</span><b>${x.preco??"—"}</b></div>`
+  ).join(""))||'<div class="row"><span class="muted">achatado, sem ordens</span></div>';
+  $(`#${id}-feed`).innerHTML=(d.eventos||[]).map(e=>
+    `<div class="ev ${e.kind}"><u></u><time>${e.t}</time><span>${e.msg}</span></div>`
+  ).join("")||'<div class="ev"><span class="muted">sem eventos ainda</span></div>';
+}
+
+function render(d){
+  S=d;
+  const se=d.session||{},cfg=d.config||{},ds=d.desks||{};
+  const A=ds.A||{},B=ds.B||{},C=ds.C||{},D1=ds.D1||{};
+  $("#clock").textContent=se.now||"--:--:--";
+  $("#t-live").textContent=se.inside?"EM SESSÃO":"FORA DA JANELA";
+  $("#m-txt").textContent=(cfg.mode||"PAPEL")+" · PREÇO AO VIVO · SEM DINHEIRO REAL";
+  /* TOTAL dos tres: a soma, o capital que ela representa e o % sobre os
+     $60.000 que entraram. Era o numero que faltava no topo. */
+  const vivos=[A,B,C,D1].filter(v=>v.pnl!=null);
+  const sinal=v=>(v>=0?"+":"")+m0(v);
+  const cor=v=>v>=0?"var(--up)":"var(--dn)";
+  if(vivos.length){
+    const tot=vivos.reduce((s,v)=>s+(v.pnl||0),0);
+    const cap=vivos.reduce((s,v)=>s+(v.saldo||0),0);
+    const ini=vivos.reduce((s,v)=>s+(v.inicio||20000),0);
+    const nt =vivos.reduce((s,v)=>s+(v.trades||0),0);
+    const nw =vivos.reduce((s,v)=>s+(v.wins||0),0);
+    $("#t-tot").textContent=sinal(tot);
+    $("#t-tot").style.color=cor(tot);
+    $("#t-tot-sub").textContent=
+      `${m0(cap)} de ${m0(ini)} · ${(tot/ini*100).toFixed(2)}% · `+
+      `${nt} trade${nt==1?"":"s"}${nt?` · ${(100*nw/nt).toFixed(0)}% acerto`:""}`;
+    /* HOJE: o acumulado nao responde "como foi hoje" -- num dia sem trade ele
+       fica identico ao de ontem. */
+    const hj=vivos.reduce((s,v)=>s+(v.hoje||0),0);
+    const hn=vivos.reduce((s,v)=>s+(v.hoje_trades||0),0);
+    $("#t-hoje").textContent=hn?sinal(hj):"$0";
+    $("#t-hoje").style.color=hn?cor(hj):"var(--ink3)";
+    $("#t-hoje-sub").textContent=hn?`${hn} trade${hn==1?"":"s"} hoje`:"nenhum trade hoje";
+  }
+  for(const [k,v] of [["a",A],["b",B],["c",C],["d1",D1]]){
+    /* O CABECALHO DE CADA PANE vem do que o processo declarou no arranque.
+       Estava digitado aqui, entao depois de uma troca de parametro o painel
+       anunciava a config velha ate alguem editar o HTML tambem. */
+    const hc=$(`#${k}-cfg`); if(hc) hc.textContent=v.cfg||"config não declarada";
+    $(`#t-${k}`).textContent=v.pnl!=null?sinal(v.pnl):"—";
+    $(`#t-${k}`).style.color=cor(v.pnl||0);
+    $(`#t-${k}-s`).textContent=v.saldo!=null
+      ? `${m0(v.saldo)} · ${v.trades??0}t${v.hoje_trades?` · hoje ${sinal(v.hoje)}`:""}`
+      : "—";
+  }
+  /* Com tres desks "vantagem de B sobre A" perdeu sentido: mostra quem
+     lidera e por quanto esta do segundo colocado. */
+  const COR={A:"var(--mint)",B:"var(--rose)",C:"var(--amber)",D1:"var(--sky)"};
+  const ord=[["A",A],["B",B],["C",C],["D1",D1]].filter(x=>x[1].pnl!=null)
+                                     .sort((x,y)=>y[1].pnl-x[1].pnl);
+  if(ord.length>=2){
+    $("#t-edge").textContent=ord[0][0]+" +"+m0(ord[0][1].pnl-ord[1][1].pnl);
+    $("#t-edge").style.color=COR[ord[0][0]];
+  } else $("#t-edge").textContent="—";
+
+  /* FEED VIVO OU MORTO. O servidor ja decide (ele conhece o ritmo do laco de
+     barras); aqui so se obedece. Sem o campo, trata como morto: um painel
+     velho servido por um servidor antigo nao pode se declarar saudavel. */
+  const fd=d.feed||{vivo:false,erro:"painel sem o campo feed (servidor antigo?)"};
+  const feedMorto=!fd.vivo;
+  $("#feed-morto").hidden=!feedMorto;
+  if(feedMorto){
+    const idade=fd.nunca?"nunca chegou preço nenhum"
+      :fd.idade_s==null?"idade desconhecida"
+      :fd.idade_s<90?`último preço há ${fd.idade_s}s`
+      :fd.idade_s<5400?`último preço há ${Math.round(fd.idade_s/60)} min`
+      :`último preço há ${(fd.idade_s/3600).toFixed(1)} h`;
+    $("#fm-detalhe").textContent=
+      `${idade} · parou ${fd.desde||"?"} · ${fd.erro||"sem erro reportado"}`;
+  }
+
+  $("#tape").innerHTML=[
+    ["DATA",se.date],/* A fita mostrava UMA escada -- a do processo do dashboard, que e' a do
+       desk A. Com o desk C usando outra, um numero so vira mentira. */
+    ["ESCADA A/B",`base ${cfg.start_size} +${cfg.inc??1} a cada ${Math.round((cfg.step||0)*100)}%`],
+    ["ESCADA C","base 4 +3 a cada 34%"],
+    ["ESCADA D1","1+1 micro, +1 a cada 19%"],["JANELA D1","09:50–15:55"],
+    /* O terceiro elemento marca "este campo carrega preco". Marcar pelo NOME
+       nao serve: a fita tambem tem um "MNQ" e um "MGC" logo abaixo, que sao o
+       MODELO da perna (15m EMA_CROSS) -- isso continua verdade com o feed
+       morto e riscar aquilo seria errado. */
+    ["PISO",cfg.floor?m0(cfg.floor):"—"],["FEED",d.bars_at||"—",true],
+    ["MNQ",(d.quotes||{}).MNQ?d.quotes.MNQ.price.toFixed(2):"—",true],
+    ["MGC",(d.quotes||{}).MGC?d.quotes.MGC.price.toFixed(2):"—",true],
+    /* QUAL MODELO roda em cada perna. O ouro trocou de ORB para ema34 em
+       14/12 e a fita nao dizia nada -- dava para olhar o painel um mes e
+       nunca saber o que o bot esta rodando. */
+    ...Object.entries(d.indicators||{}).map(([k,v])=>
+      [k,`${v.tf}m ${String(v.model||"").toUpperCase()}`]),
+    ["A",A.trades!=null?`${A.trades} trades`:"—"],
+    ["B",B.trades!=null?`${B.trades} trades`:"—"],
+    ["C",C.trades!=null?`${C.trades} trades`:"—"],
+    ["D1",D1.trades!=null?`${D1.trades} trades`:"—"],
+    ["SIMULADO",(()=>{const b=d.backtest||{};const k=Object.keys(b);
+      return k.length?`${k.map(x=>m0(b[x].net)).join(" / ")} em 12m`:"—";})()],
+    ["STATUS",feedMorto?"FEED MORTO":d.ok?"NOMINAL":(d.msg||"DEGRADADO").slice(0,46)]
+  ].map(([k,v,ehPreco])=>{
+    /* So os campos que carregam preco ficam riscados. Riscar a fita inteira
+       esconderia o que ainda e' verdade (escada, piso, modelo, nº de trades),
+       que e' justamente o que se quer ler quando o feed cai. */
+    const velho=feedMorto&&ehPreco===true;
+    return `<div${velho?' class="velho"':""}>${k}<em>${v??"—"}</em></div>`;
+  }).join("");
+
+  renderDesk("a",A,"A"); renderDesk("b",B,"B"); renderDesk("c",C,"C"); renderDesk("d1",D1,"D1");
+
+  const ind=d.indicators||{},ks=Object.keys(ind);
+  if(!foco&&ks.length) foco=ks[0];
+  $("#chips").innerHTML=ks.map(k=>
+    `<button class="chip${k===foco?" on":""}" data-k="${k}">${k}</button>`).join("");
+  document.querySelectorAll("#chips .chip").forEach(c=>
+    c.onclick=()=>{foco=c.dataset.k;render(S)});
+  mapa(d);
+
+  $("#engine").innerHTML=ks.map(k=>{
+    const i=ind[k]||{};
+    if(i.error) return `<div class="row"><span>${k}</span><b class="muted">${i.error}</b></div>`;
+    const sig=i.buy?'<b class="long">▲ COMPRA</b>':i.sell?'<b class="short">▼ VENDA</b>'
+              :'<b class="muted">○ espera</b>';
+    const pa=i.adx>=i.adx_min;
+    return `<div style="margin-bottom:12px">
+      <div class="row"><span>${k} · ${i.tf}m · ${String(i.model||"").toUpperCase()}</span>${sig}</div>
+      <div class="gauge"><div class="t"><span>ADX ${i.adx??"—"} / mín ${i.adx_min}</span>
+        <b>${pa?"passa":"segura"}</b></div>
+        <div class="trk"><div class="fil" style="width:${Math.min((i.adx||0)/45*100,100)}%;
+          background:${pa?"var(--mint)":"var(--ink4)"}"></div></div></div>
+      ${k==="MNQ"
+        ? /* Os tres desks usam stops diferentes no MNQ. Mostrar um numero so
+             dizia "o stop e' esse" quando ele e' do desk A apenas. */
+          [["A",1.5,"1,5","var(--mint)"],["B",1.0,"1,0","var(--rose)"],
+           ["C",0.75,"0,75","var(--amber)"]].map(
+            ([d,mult,rot,cor])=>`<div class="row"><span>stop ATR×${rot}
+              <em style="font-style:normal;color:${cor}">${d}</em></span>
+              <b>${m0((i.atr||0)*mult*2)}/contrato</b></div>`).join("")
+        : `<div class="row"><span>stop ATR×${String(i.atr_mult).replace(".",",")}</span><b>${m0(i.stop_usd||0)}/contrato</b></div>`}
+    </div>`}).join("")||'<div class="row"><span class="muted">aquecendo…</span></div>';
+
+  const pos=[];
+  for(const [k,v] of Object.entries(ds))
+    (v.pos||[]).forEach(p=>pos.push([k,p]));
+  $("#pos").innerHTML=pos.map(([k,p])=>{
+    const lg=String(p.dir).toLowerCase()==="long";
+    return `<tr class="mono"><td>${k}</td><td>${p.symbol}</td><td>${p.qty}</td>
+      <td class="${lg?"long":"short"}">${lg?"LONG":"SHORT"}</td><td>${p.avg}</td></tr>`;
+  }).join("")||'<tr><td colspan="5" class="muted">todos achatados</td></tr>';
+
+  const fl=[];
+  for(const [k,v] of Object.entries(ds)) (v.fills||[]).forEach(f=>fl.push([k,f]));
+  fl.sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""));
+  $("#fills").innerHTML=fl.slice(0,12).map(([k,f])=>
+    `<tr class="mono"><td>${k}</td><td>${f.contract}</td><td>${f.why}</td>
+     <td class="${f.net>=0?"long":"short"}">${money(f.net)}</td></tr>`
+  ).join("")||'<tr><td colspan="4" class="muted">nenhum trade fechado</td></tr>';
+
+  /* Tres colunas, nao duas. Cada linha marca o lider na cor do desk que
+     lidera -- com "maior e' melhor" invertido nas taxas. TRADES nao tem
+     vencedor: operar mais nao e' operar melhor. */
+  const DK=[["A",A,"var(--mint)"],["B",B,"var(--rose)"],["C",C,"var(--amber)"],["D1",D1,"var(--sky)"]];
+  const linhas=[
+    ["P&L",      v=>v.pnl||0,            v=>m0(v.pnl||0),                    +1],
+    ["TRADES",   v=>v.trades??0,         v=>String(v.trades??0),              0],
+    ["ACERTO",   v=>v.win_rate||0,       v=>(v.win_rate||0).toFixed(0)+"%",  +1],
+    ["TAXAS",    v=>v.fees||0,           v=>m0(v.fees||0),                   -1]];
+  $("#placar").innerHTML=
+    `<div class="row" style="color:var(--ink4);font-size:8px;letter-spacing:.14em">
+       <span></span>${DK.map(([k,,c])=>`<b style="color:${c}">${k}</b>`).join("")}</div>`
+    +linhas.map(([k,val,fmt,dir])=>{
+      const vs=DK.map(([,v])=>val(v));
+      let lider=-1;
+      if(dir!==0){
+        const alvo=dir>0?Math.max(...vs):Math.min(...vs);
+        if(vs.filter(x=>x===alvo).length===1) lider=vs.indexOf(alvo);
+      }
+      return `<div class="row"><span>${k}</span>`+DK.map(([,v,c],i)=>
+        `<b style="color:${i===lider?c:"var(--ink3)"}">${fmt(v)}</b>`).join("")+`</div>`;
+    }).join("")
+    +`<div style="margin-top:10px;font-size:8px;letter-spacing:.14em;color:var(--ink4);line-height:1.7">
+      A, B e C operam o MESMO mercado na MESMA janela, com contas separadas de
+      $20.000. A unica diferenca e' a estrategia do sleeve MNQ. Um dia nao
+      decide nada — em 4 anos C fez $178.522 com drawdown de −26,0% contra
+      $106.371 e −63,9% do A. O D1 e' outro teste: MNQ+MES, 09:50–15:55, conta
+      de $10.000 — compare o % dele, nao o dolar.</div>`;
+
+  if(!$("#mkr").dataset.set){
+    const l=[...["A","B","C","D1"].map(k=>`DESK ${k} · ${(ds[k]||{}).cfg||"—"}`),
+      "MESMO MERCADO, CONTAS SEPARADAS","JANELA A/B/C 09:35–11:30 · D1 09:50–15:55 ET",
+      "NENHUMA POSIÇÃO SEM STOP","SAÍDAS SÃO VERIFICADAS, NÃO SUPOSTAS",
+      "PAPEL · PREÇO REAL DO DXLINK"];
+    $("#mkr").innerHTML=[...l,...l].map(t=>`<b>${t}</b>`).join("<span>·</span>");
+    $("#mkr").dataset.set="1";
+  }
+  anuncia(ds); pintaBacktest(d.backtest||{}); first=false;
+}
+
+/* ═══════════ CAMADA SIMULADA ═══════════
+   Os trades que o backtest de 12 meses faria com a config que os desks têm
+   HOJE. Vem de backtest_fills_*.json (gera_backtest_fills.py), NUNCA da conta
+   de papel: a conta de papel é só o que o bot executou contra preço ao vivo.
+   Pintada tracejada e dessaturada para nunca ser lida como dinheiro feito. */
+const BTC={A:"var(--mint)",B:"var(--rose)",C:"var(--amber)"};
+function pintaBacktest(bt){
+  const ks=Object.keys(bt).sort();
+  if(!ks.length){
+    $("#bt-cards").innerHTML='<div class="btc"><s>sem camada simulada — '+
+      'rode <b style="font-size:9px">python3 gera_backtest_fills.py</b></s></div>';
+    $("#bt-fills").innerHTML='<tr><td colspan="6" class="muted">—</td></tr>';
+    return;
+  }
+  const um=bt[ks[0]];
+  if(um.de) $("#bt-per").textContent=
+    `— backtest ${um.de} → ${um.ate}, não foi executado`;
+
+  $("#bt-cards").innerHTML=ks.map(k=>{
+    const v=bt[k], up=(v.net||0)>=0;
+    const pernas=Object.entries(v.por_sleeve||{})
+      .map(([s,n])=>`${s} ${m0(n)}`).join(" · ");
+    return `<div class="btc">
+      <i style="color:${BTC[k]}">DESK ${k} · SIMULADO</i>
+      <b class="mono ${up?"long":"short"}">${m0(v.net||0)}</b>
+      <s>${v.trades||0} trades · acerto ${(v.win_rate||0).toFixed(0)}% ·
+         PF ${v.pf??"—"} · pior DD ${m0(v.dd||0)}</s>
+      <s style="margin-top:3px">${pernas}</s></div>`;
+  }).join("");
+
+  /* uma curva por desk, na cor do desk */
+  const cv=$("#bt-curva"), x=cv.getContext("2d");
+  const W=cv.width=cv.offsetWidth*2, H=cv.height=240;
+  x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,W,H);
+  const curvas=ks.map(k=>bt[k].curva||[]).filter(c=>c.length>1);
+  if(!curvas.length) return;
+  const todos=curvas.flat();
+  const mn=Math.min(20000,...todos), mx=Math.max(20000,...todos), rg=(mx-mn)||1;
+  const py=v=>H-10-((v-mn)/rg)*(H-20);
+  /* a linha dos $20.000: acima dela é lucro, abaixo é prejuízo */
+  x.strokeStyle="#24382e"; x.setLineDash([5,5]); x.beginPath();
+  x.moveTo(0,py(20000)); x.lineTo(W,py(20000)); x.stroke(); x.setLineDash([]);
+  ks.forEach((k,j)=>{
+    const c=bt[k].curva||[]; if(c.length<2) return;
+    const px=i=>i/(c.length-1)*W;
+    x.beginPath(); c.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));
+    x.strokeStyle=getComputedStyle(document.documentElement)
+      .getPropertyValue(BTC[k].replace("var(","").replace(")",""))||"#3ddc97";
+    x.lineWidth=2; x.globalAlpha=.85; x.stroke(); x.globalAlpha=1;
+  });
+
+  const fl=[];
+  ks.forEach(k=>(bt[k].fills||[]).forEach(f=>fl.push([k,f])));
+  fl.sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""));
+  $("#bt-fills").innerHTML=fl.slice(0,14).map(([k,f])=>
+    `<tr class="mono"><td style="color:${BTC[k]}">${k}</td><td>${f.sleeve}</td>
+     <td class="${f.long?"long":"short"}">${f.long?"LONG":"SHORT"}</td>
+     <td>${f.why}</td>
+     <td class="${f.net>=0?"long":"short"}">${money(f.net)}</td>
+     <td class="muted">${(f.at||"").slice(0,10)}</td></tr>`
+  ).join("")||'<tr><td colspan="6" class="muted">—</td></tr>';
+}
+
+/* ═══════ entrada e saída, por desk ═══════ */
+function anuncia(ds){
+  for(const d of ["A","B","C","D1"]){
+    const v=ds[d]||{},now={};
+    (v.pos||[]).forEach(p=>now[p.symbol]=p);
+    if(!first){
+      for(const k in now) if(!prev[d][k]){
+        const lg=String(now[k].dir).toLowerCase()==="long",tk=k.replace(/^\//,"");
+        say(`Desk ${d}, ${lg?"bought":"sold"} ${tk}`);
+        toast(`DESK ${d} · ${lg?"COMPROU":"VENDEU"} ${tk}`,
+              `${now[k].qty} @ ${now[k].avg}`,!lg);
+      }
+      for(const k in prev[d]) if(!now[k]){
+        const tk=k.replace(/^\//,"");
+        const f=(v.fills||[]).filter(z=>z.contract===k).slice(-1)[0];
+        const n=f?f.net:0,w=n>=0?"profit":"loss";
+        say(`Desk ${d}, closed ${tk}, ${w} ${Math.abs(n).toFixed(0)} dollars`);
+        toast(`DESK ${d} · FECHOU ${tk}`,`${w==="profit"?"lucro":"prejuízo"} ${money(Math.abs(n))}`,n<0);
+      }
+    }
+    prev[d]=now;
+  }
+}
+
+/* ═══════ kill ═══════ */
+/* kill switch removido do instantaneo publico */
+
+// POLL DE 1 SEGUNDO (Bruno, 17/12: "nao quero ficar dando refresh").
+// Tres defeitos consertados junto, porque qualquer um deles congela a pagina
+// e e' isso que obrigava o refresh manual:
+//   1. o try envolvia o fetch E o render, entao um erro de DESENHO aparecia
+//      como "SERVIDOR FORA" -- agora sao separados e o motivo e' dito;
+//   2. nada provava que a pagina estava viva, so o pisca-pisca decorativo;
+//      agora o relogio mostra ha quantos segundos o dado chegou e fica
+//      VERMELHO se passar de 5s, entao da' pra ver a falha em vez de supor;
+//   3. um poll podia comecar antes do anterior terminar e empilhar pedidos.
+const SNAPSHOT={"session":{"now":"15:19:46","date":"Sat 26 Dec","inside":false,"minute":919,"open_m":575,"close_m":690,"pct":1,"secs_to_open":152113},"events":[{"t":"11:31:48","msg":"position CONFIRMED closed","kind":"info"},{"t":"11:31:47","msg":"flatten attempt 1/4: Buy to Close 6 -> HTTP 201 OK","kind":"flat"},{"t":"11:30:45","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:30:34","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:15:00+00:00","kind":"quiet"},{"t":"11:30:08","msg":"MNQ: no signal on closed bar 2026-12-07 16:15:00+00:00","kind":"quiet"},{"t":"11:29:42","msg":"--- 11:29 ET  IN SESSION ---","kind":"info"},{"t":"11:28:42","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:28:31","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:28:05","msg":"MNQ: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:27:40","msg":"--- 11:27 ET  IN SESSION ---","kind":"info"},{"t":"11:26:39","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:26:28","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:26:02","msg":"MNQ: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:25:36","msg":"--- 11:25 ET  IN SESSION ---","kind":"info"},{"t":"11:24:36","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:24:25","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:23:59","msg":"MNQ: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:23:33","msg":"--- 11:23 ET  IN SESSION ---","kind":"info"},{"t":"11:22:33","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:22:22","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:21:56","msg":"MNQ: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:21:31","msg":"--- 11:21 ET  IN SESSION ---","kind":"info"},{"t":"11:20:30","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:20:19","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:19:53","msg":"MNQ: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:19:27","msg":"--- 11:19 ET  IN SESSION ---","kind":"info"},{"t":"11:18:26","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:18:15","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:17:49","msg":"MNQ: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:17:23","msg":"--- 11:17 ET  IN SESSION ---","kind":"info"},{"t":"11:16:23","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:16:12","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:15:46","msg":"MNQ: no signal on closed bar 2026-12-07 16:00:00+00:00","kind":"quiet"},{"t":"11:15:21","msg":"--- 11:15 ET  IN SESSION ---","kind":"info"},{"t":"11:14:20","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:14:09","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:13:44","msg":"MNQ: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:13:18","msg":"--- 11:13 ET  IN SESSION ---","kind":"info"},{"t":"11:12:17","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:12:06","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:11:41","msg":"MNQ: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:11:15","msg":"--- 11:11 ET  IN SESSION ---","kind":"info"},{"t":"11:10:15","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:10:04","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:09:38","msg":"MNQ: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:09:13","msg":"--- 11:09 ET  IN SESSION ---","kind":"info"},{"t":"11:08:12","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:08:01","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:07:36","msg":"MNQ: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:07:10","msg":"--- 11:07 ET  IN SESSION ---","kind":"info"},{"t":"11:06:09","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:05:58","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:05:33","msg":"MNQ: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:05:07","msg":"--- 11:05 ET  IN SESSION ---","kind":"info"},{"t":"11:04:07","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:03:56","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:03:30","msg":"MNQ: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"},{"t":"11:03:04","msg":"--- 11:03 ET  IN SESSION ---","kind":"info"},{"t":"11:02:03","msg":"MGC: no signal on closed bar 2026-12-07 11:33:00+00:00","kind":"quiet"},{"t":"11:01:53","msg":"MNQ_ASIA: no signal on closed bar 2026-12-07 15:45:00+00:00","kind":"quiet"}],"desks":{"A":{"hoje":0,"hoje_trades":0,"hoje_wins":0,"cfg":"ema25 \u00b7 ATR\u00d71,5 \u00b7 alvo 4R \u00b7 ADX>18 \u00b7 VWAP \u00b7 RSI 40-60","cfg_sleeves":{"MNQ":"ema25 \u00b7 ATR\u00d71,5 \u00b7 alvo 4R \u00b7 ADX>18 \u00b7 VWAP \u00b7 RSI 40-60","MNQ_ASIA":"asia_lo_break \u00b7 ATR\u00d71,5 \u00b7 alvo 4R","MGC":"ema34 \u00b7 ATR\u00d72,0 \u00b7 alvo 4R \u00b7 VWAP"},"nome":"ema25 \u00b7 ATR\u00d71,5 \u00b7 alvo 4R \u00b7 ADX>18 \u00b7 VWAP \u00b7 RSI 40-60","escada":"base 6, +1 a cada 12%","inicio":20000.0,"saldo":21176.54,"pnl":1176.5400000000009,"pnl_pct":5.882699999999996,"trades":14,"wins":4,"win_rate":28.6,"fees":202.46,"pos":[],"ordens":[],"eventos":[{"t":"15:18:55","msg":"--- 15:18 ET  pregao FECHADO ---","kind":"info"},{"t":"15:17:55","msg":"--- 15:17 ET  pregao FECHADO ---","kind":"info"},{"t":"15:16:55","msg":"--- 15:16 ET  pregao FECHADO ---","kind":"info"},{"t":"15:15:55","msg":"--- 15:15 ET  pregao FECHADO ---","kind":"info"},{"t":"15:14:55","msg":"--- 15:14 ET  pregao FECHADO ---","kind":"info"},{"t":"15:13:55","msg":"--- 15:13 ET  pregao FECHADO ---","kind":"info"},{"t":"15:12:55","msg":"--- 15:12 ET  pregao FECHADO ---","kind":"info"},{"t":"15:11:55","msg":"--- 15:11 ET  pregao FECHADO ---","kind":"info"},{"t":"15:10:55","msg":"--- 15:10 ET  pregao FECHADO ---","kind":"info"},{"t":"15:09:55","msg":"--- 15:09 ET  pregao FECHADO ---","kind":"info"},{"t":"15:08:55","msg":"--- 15:08 ET  pregao FECHADO ---","kind":"info"},{"t":"15:07:55","msg":"--- 15:07 ET  pregao FECHADO ---","kind":"info"},{"t":"15:06:55","msg":"--- 15:06 ET  pregao FECHADO ---","kind":"info"},{"t":"15:05:55","msg":"--- 15:05 ET  pregao FECHADO ---","kind":"info"},{"t":"15:04:55","msg":"--- 15:04 ET  pregao FECHADO ---","kind":"info"},{"t":"15:03:55","msg":"--- 15:03 ET  pregao FECHADO ---","kind":"info"},{"t":"15:02:55","msg":"--- 15:02 ET  pregao FECHADO ---","kind":"info"},{"t":"15:01:54","msg":"--- 15:01 ET  pregao FECHADO ---","kind":"info"},{"t":"15:00:54","msg":"--- 15:00 ET  pregao FECHADO ---","kind":"info"},{"t":"14:59:54","msg":"--- 14:59 ET  pregao FECHADO ---","kind":"info"},{"t":"14:58:54","msg":"--- 14:58 ET  pregao FECHADO ---","kind":"info"},{"t":"14:57:54","msg":"--- 14:57 ET  pregao FECHADO ---","kind":"info"},{"t":"14:56:54","msg":"--- 14:56 ET  pregao FECHADO ---","kind":"info"},{"t":"14:55:54","msg":"--- 14:55 ET  pregao FECHADO ---","kind":"info"},{"t":"14:54:54","msg":"--- 14:54 ET  pregao FECHADO ---","kind":"info"},{"t":"14:53:54","msg":"--- 14:53 ET  pregao FECHADO ---","kind":"info"},{"t":"14:52:54","msg":"--- 14:52 ET  pregao FECHADO ---","kind":"info"},{"t":"14:51:54","msg":"--- 14:51 ET  pregao FECHADO ---","kind":"info"},{"t":"14:50:54","msg":"--- 14:50 ET  pregao FECHADO ---","kind":"info"},{"t":"14:49:54","msg":"--- 14:49 ET  pregao FECHADO ---","kind":"info"},{"t":"14:48:54","msg":"--- 14:48 ET  pregao FECHADO ---","kind":"info"},{"t":"14:47:54","msg":"--- 14:47 ET  pregao FECHADO ---","kind":"info"},{"t":"14:46:53","msg":"--- 14:46 ET  pregao FECHADO ---","kind":"info"},{"t":"14:45:53","msg":"--- 14:45 ET  pregao FECHADO ---","kind":"info"},{"t":"14:44:53","msg":"--- 14:44 ET  pregao FECHADO ---","kind":"info"},{"t":"14:43:53","msg":"--- 14:43 ET  pregao FECHADO ---","kind":"info"},{"t":"14:42:53","msg":"--- 14:42 ET  pregao FECHADO ---","kind":"info"},{"t":"14:41:53","msg":"--- 14:41 ET  pregao FECHADO ---","kind":"info"},{"t":"14:40:53","msg":"--- 14:40 ET  pregao FECHADO ---","kind":"info"},{"t":"14:39:53","msg":"--- 14:39 ET  pregao FECHADO ---","kind":"info"}],"fills":[{"contract":"/MGCG7","qty":7,"long":false,"entry":3688.8,"exit":3694.9,"gross":-427.0,"fees":24.64,"net":-451.64,"why":"MANUAL","at":"2026-12-17T16:32:41+00:00"},{"contract":"/MGCG7","qty":7,"long":false,"entry":3653.7,"exit":3664.1000000000004,"gross":-728.0,"fees":24.64,"net":-752.64,"why":"STOP","at":"2026-12-18T16:18:17+00:00"},{"contract":"/MNQH7","qty":5,"long":true,"entry":28270.0,"exit":28208.5,"gross":-615.0,"fees":13.1,"net":-628.1,"why":"STOP","at":"2026-12-21T14:37:50+00:00"},{"contract":"/MNQH7","qty":4,"long":true,"entry":28197.25,"exit":28135.75,"gross":-492.0,"fees":10.48,"net":-502.48,"why":"STOP","at":"2026-12-21T14:40:10+00:00"},{"contract":"/MNQH7","qty":4,"long":true,"entry":28153.25,"exit":28129.25,"gross":-192.0,"fees":10.48,"net":-202.48,"why":"MANUAL","at":"2026-12-21T14:47:04+00:00"},{"contract":"/MNQH7","qty":4,"long":false,"entry":28129.25,"exit":28046.5,"gross":662.0,"fees":10.48,"net":651.52,"why":"MANUAL","at":"2026-12-21T16:32:27+00:00"},{"contract":"/MGCG7","qty":6,"long":false,"entry":3643.5,"exit":3646.2000000000003,"gross":-162.0,"fees":21.12,"net":-183.12,"why":"MANUAL","at":"2026-12-21T16:32:29+00:00"},{"contract":"/MNQH7","qty":4,"long":false,"entry":27759.25,"exit":27840.0,"gross":-646.0,"fees":10.48,"net":-656.48,"why":"STOP","at":"2026-12-22T15:24:27+00:00"}],"vivo":true},"B":{"hoje":0,"hoje_trades":0,"hoje_wins":0,"cfg":"ema34 \u00b7 ATR\u00d72,5 \u00b7 trava +0,5R a cada 1,0R \u00b7 ADX>18 \u00b7 VWAP","cfg_sleeves":{"MNQ":"ema34 \u00b7 ATR\u00d72,5 \u00b7 trava +0,5R a cada 1,0R \u00b7 ADX>18 \u00b7 VWAP","MNQ_ASIA":"asia_lo_break \u00b7 ATR\u00d71,5 \u00b7 alvo 4R","MGC":"ema34 \u00b7 ATR\u00d72,0 \u00b7 alvo 4R \u00b7 VWAP"},"nome":"ema34 \u00b7 ATR\u00d72,5 \u00b7 trava +0,5R a cada 1,0R \u00b7 ADX>18 \u00b7 VWAP","escada":"base 6, +1 a cada 12%","inicio":20000.0,"saldo":18951.6,"pnl":-1048.4000000000015,"pnl_pct":-5.242000000000003,"trades":13,"wins":5,"win_rate":38.5,"fees":182.4,"pos":[],"ordens":[],"eventos":[{"t":"15:18:55","msg":"--- 15:18 ET  pregao FECHADO ---","kind":"info"},{"t":"15:17:55","msg":"--- 15:17 ET  pregao FECHADO ---","kind":"info"},{"t":"15:16:55","msg":"--- 15:16 ET  pregao FECHADO ---","kind":"info"},{"t":"15:15:55","msg":"--- 15:15 ET  pregao FECHADO ---","kind":"info"},{"t":"15:14:55","msg":"--- 15:14 ET  pregao FECHADO ---","kind":"info"},{"t":"15:13:55","msg":"--- 15:13 ET  pregao FECHADO ---","kind":"info"},{"t":"15:12:55","msg":"--- 15:12 ET  pregao FECHADO ---","kind":"info"},{"t":"15:11:55","msg":"--- 15:11 ET  pregao FECHADO ---","kind":"info"},{"t":"15:10:55","msg":"--- 15:10 ET  pregao FECHADO ---","kind":"info"},{"t":"15:09:55","msg":"--- 15:09 ET  pregao FECHADO ---","kind":"info"},{"t":"15:08:55","msg":"--- 15:08 ET  pregao FECHADO ---","kind":"info"},{"t":"15:07:55","msg":"--- 15:07 ET  pregao FECHADO ---","kind":"info"},{"t":"15:06:54","msg":"--- 15:06 ET  pregao FECHADO ---","kind":"info"},{"t":"15:05:54","msg":"--- 15:05 ET  pregao FECHADO ---","kind":"info"},{"t":"15:04:54","msg":"--- 15:04 ET  pregao FECHADO ---","kind":"info"},{"t":"15:03:54","msg":"--- 15:03 ET  pregao FECHADO ---","kind":"info"},{"t":"15:02:54","msg":"--- 15:02 ET  pregao FECHADO ---","kind":"info"},{"t":"15:01:54","msg":"--- 15:01 ET  pregao FECHADO ---","kind":"info"},{"t":"15:00:54","msg":"--- 15:00 ET  pregao FECHADO ---","kind":"info"},{"t":"14:59:54","msg":"--- 14:59 ET  pregao FECHADO ---","kind":"info"},{"t":"14:58:54","msg":"--- 14:58 ET  pregao FECHADO ---","kind":"info"},{"t":"14:57:54","msg":"--- 14:57 ET  pregao FECHADO ---","kind":"info"},{"t":"14:56:52","msg":"--- 14:56 ET  pregao FECHADO ---","kind":"info"},{"t":"14:55:51","msg":"--- 14:55 ET  pregao FECHADO ---","kind":"info"},{"t":"14:54:51","msg":"--- 14:54 ET  pregao FECHADO ---","kind":"info"},{"t":"14:53:51","msg":"--- 14:53 ET  pregao FECHADO ---","kind":"info"},{"t":"14:52:51","msg":"--- 14:52 ET  pregao FECHADO ---","kind":"info"},{"t":"14:51:51","msg":"--- 14:51 ET  pregao FECHADO ---","kind":"info"},{"t":"14:50:51","msg":"--- 14:50 ET  pregao FECHADO ---","kind":"info"},{"t":"14:49:51","msg":"--- 14:49 ET  pregao FECHADO ---","kind":"info"},{"t":"14:48:51","msg":"--- 14:48 ET  pregao FECHADO ---","kind":"info"},{"t":"14:47:50","msg":"--- 14:47 ET  pregao FECHADO ---","kind":"info"},{"t":"14:46:50","msg":"--- 14:46 ET  pregao FECHADO ---","kind":"info"},{"t":"14:45:50","msg":"--- 14:45 ET  pregao FECHADO ---","kind":"info"},{"t":"14:44:50","msg":"--- 14:44 ET  pregao FECHADO ---","kind":"info"},{"t":"14:43:50","msg":"--- 14:43 ET  pregao FECHADO ---","kind":"info"},{"t":"14:42:50","msg":"--- 14:42 ET  pregao FECHADO ---","kind":"info"},{"t":"14:41:50","msg":"--- 14:41 ET  pregao FECHADO ---","kind":"info"},{"t":"14:40:50","msg":"--- 14:40 ET  pregao FECHADO ---","kind":"info"},{"t":"14:39:50","msg":"--- 14:39 ET  pregao FECHADO ---","kind":"info"}],"fills":[{"contract":"/MGCG7","qty":6,"long":false,"entry":3688.8,"exit":3695.8,"gross":-420.0,"fees":21.12,"net":-441.12,"why":"MANUAL","at":"2026-12-17T16:33:09+00:00"},{"contract":"/MGCG7","qty":6,"long":false,"entry":3655.3,"exit":3665.7000000000003,"gross":-624.0,"fees":21.12,"net":-645.12,"why":"STOP","at":"2026-12-18T16:23:19+00:00"},{"contract":"/MNQH7","qty":4,"long":true,"entry":28261.75,"exit":28159.5,"gross":-818.0,"fees":10.48,"net":-828.48,"why":"STOP","at":"2026-12-21T14:40:14+00:00"},{"contract":"/MNQH7","qty":4,"long":true,"entry":28138.5,"exit":28188.5,"gross":400.0,"fees":10.48,"net":389.52,"why":"STOP","at":"2026-12-21T14:42:59+00:00"},{"contract":"/MNQH7","qty":4,"long":true,"entry":28132.0,"exit":28124.0,"gross":-64.0,"fees":10.48,"net":-74.48,"why":"MANUAL","at":"2026-12-21T14:47:10+00:00"},{"contract":"/MNQH7","qty":4,"long":false,"entry":28124.0,"exit":28074.0,"gross":400.0,"fees":10.48,"net":389.52,"why":"STOP","at":"2026-12-21T15:01:02+00:00"},{"contract":"/MGCG7","qty":5,"long":false,"entry":3642.8,"exit":3645.8,"gross":-150.0,"fees":17.6,"net":-167.6,"why":"MANUAL","at":"2026-12-21T16:32:49+00:00"},{"contract":"/MGCG7","qty":5,"long":true,"entry":3620.4,"exit":3611.2,"gross":-460.0,"fees":17.6,"net":-477.6,"why":"STOP","at":"2026-12-22T16:23:03+00:00"}],"vivo":true},"C":{"hoje":0,"hoje_trades":0,"hoje_wins":0,"cfg":"ema21 \u00b7 ATR\u00d70,75 \u00b7 alvo 3R \u00b7 ADX>18 \u00b7 VWAP","cfg_sleeves":{"MNQ":"ema21 \u00b7 ATR\u00d70,75 \u00b7 alvo 3R \u00b7 ADX>18 \u00b7 VWAP","MNQ_ASIA":"asia_lo_break \u00b7 ATR\u00d71,5 \u00b7 alvo 4R","MGC":"ema34 \u00b7 ATR\u00d72,0 \u00b7 alvo 4R \u00b7 VWAP"},"nome":"ema21 \u00b7 ATR\u00d70,75 \u00b7 alvo 3R \u00b7 ADX>18 \u00b7 VWAP","escada":"base 4, +3 a cada 34%","inicio":20000.0,"saldo":19573.96,"pnl":-426.0400000000009,"pnl_pct":-2.1302000000000043,"trades":18,"wins":5,"win_rate":27.8,"fees":77.04,"pos":[],"ordens":[],"eventos":[{"t":"15:19:01","msg":"--- 15:19 ET  pregao FECHADO ---","kind":"info"},{"t":"15:18:01","msg":"--- 15:18 ET  pregao FECHADO ---","kind":"info"},{"t":"15:17:01","msg":"--- 15:17 ET  pregao FECHADO ---","kind":"info"},{"t":"15:16:00","msg":"--- 15:16 ET  pregao FECHADO ---","kind":"info"},{"t":"15:15:00","msg":"--- 15:15 ET  pregao FECHADO ---","kind":"info"},{"t":"15:14:00","msg":"--- 15:14 ET  pregao FECHADO ---","kind":"info"},{"t":"15:13:00","msg":"--- 15:13 ET  pregao FECHADO ---","kind":"info"},{"t":"15:12:00","msg":"--- 15:12 ET  pregao FECHADO ---","kind":"info"},{"t":"15:10:59","msg":"--- 15:10 ET  pregao FECHADO ---","kind":"info"},{"t":"15:09:59","msg":"--- 15:09 ET  pregao FECHADO ---","kind":"info"},{"t":"15:08:59","msg":"--- 15:08 ET  pregao FECHADO ---","kind":"info"},{"t":"15:07:59","msg":"--- 15:07 ET  pregao FECHADO ---","kind":"info"},{"t":"15:06:59","msg":"--- 15:06 ET  pregao FECHADO ---","kind":"info"},{"t":"15:05:59","msg":"--- 15:05 ET  pregao FECHADO ---","kind":"info"},{"t":"15:04:58","msg":"--- 15:04 ET  pregao FECHADO ---","kind":"info"},{"t":"15:03:58","msg":"--- 15:03 ET  pregao FECHADO ---","kind":"info"},{"t":"15:02:58","msg":"--- 15:02 ET  pregao FECHADO ---","kind":"info"},{"t":"15:01:58","msg":"--- 15:01 ET  pregao FECHADO ---","kind":"info"},{"t":"15:00:58","msg":"--- 15:00 ET  pregao FECHADO ---","kind":"info"},{"t":"14:59:58","msg":"--- 14:59 ET  pregao FECHADO ---","kind":"info"},{"t":"14:58:58","msg":"--- 14:58 ET  pregao FECHADO ---","kind":"info"},{"t":"14:57:58","msg":"--- 14:57 ET  pregao FECHADO ---","kind":"info"},{"t":"14:56:58","msg":"--- 14:56 ET  pregao FECHADO ---","kind":"info"},{"t":"14:55:56","msg":"--- 14:55 ET  pregao FECHADO ---","kind":"info"},{"t":"14:54:56","msg":"--- 14:54 ET  pregao FECHADO ---","kind":"info"},{"t":"14:53:56","msg":"--- 14:53 ET  pregao FECHADO ---","kind":"info"},{"t":"14:52:56","msg":"--- 14:52 ET  pregao FECHADO ---","kind":"info"},{"t":"14:51:56","msg":"--- 14:51 ET  pregao FECHADO ---","kind":"info"},{"t":"14:50:56","msg":"--- 14:50 ET  pregao FECHADO ---","kind":"info"},{"t":"14:49:56","msg":"--- 14:49 ET  pregao FECHADO ---","kind":"info"},{"t":"14:48:56","msg":"--- 14:48 ET  pregao FECHADO ---","kind":"info"},{"t":"14:47:56","msg":"--- 14:47 ET  pregao FECHADO ---","kind":"info"},{"t":"14:46:56","msg":"--- 14:46 ET  pregao FECHADO ---","kind":"info"},{"t":"14:45:56","msg":"--- 14:45 ET  pregao FECHADO ---","kind":"info"},{"t":"14:44:56","msg":"--- 14:44 ET  pregao FECHADO ---","kind":"info"},{"t":"14:43:55","msg":"--- 14:43 ET  pregao FECHADO ---","kind":"info"},{"t":"14:42:55","msg":"--- 14:42 ET  pregao FECHADO ---","kind":"info"},{"t":"14:41:55","msg":"--- 14:41 ET  pregao FECHADO ---","kind":"info"},{"t":"14:40:55","msg":"--- 14:40 ET  pregao FECHADO ---","kind":"info"},{"t":"14:39:55","msg":"--- 14:39 ET  pregao FECHADO ---","kind":"info"}],"fills":[{"contract":"/MNQH7","qty":1,"long":true,"entry":28270.0,"exit":28238.75,"gross":-62.5,"fees":2.62,"net":-65.12,"why":"STOP","at":"2026-12-21T14:37:50+00:00"},{"contract":"/MNQH7","qty":1,"long":true,"entry":28196.0,"exit":28164.75,"gross":-62.5,"fees":2.62,"net":-65.12,"why":"STOP","at":"2026-12-21T14:40:10+00:00"},{"contract":"/MNQH7","qty":1,"long":true,"entry":28153.5,"exit":28122.25,"gross":-62.5,"fees":2.62,"net":-65.12,"why":"STOP","at":"2026-12-21T14:42:30+00:00"},{"contract":"/MNQH7","qty":1,"long":true,"entry":28137.5,"exit":28136.25,"gross":-2.5,"fees":2.62,"net":-5.12,"why":"MANUAL","at":"2026-12-21T14:47:06+00:00"},{"contract":"/MNQH7","qty":1,"long":false,"entry":28136.25,"exit":28016.0,"gross":240.5,"fees":2.62,"net":237.88,"why":"TARGET","at":"2026-12-21T14:58:40+00:00"},{"contract":"/MNQH7","qty":1,"long":false,"entry":28030.75,"exit":28071.5,"gross":-81.5,"fees":2.62,"net":-84.12,"why":"STOP","at":"2026-12-21T15:01:00+00:00"},{"contract":"/MGCG7","qty":1,"long":false,"entry":3643.3,"exit":3646.2000000000003,"gross":-29.0,"fees":3.52,"net":-32.52,"why":"MANUAL","at":"2026-12-21T16:32:27+00:00"},{"contract":"/MNQH7","qty":1,"long":false,"entry":27765.75,"exit":27806.5,"gross":-81.5,"fees":2.62,"net":-84.12,"why":"STOP","at":"2026-12-22T15:22:19+00:00"}],"vivo":true},"D1":{"hoje":0,"hoje_trades":0,"hoje_wins":0,"cfg":null,"cfg_sleeves":null,"nome":"DESK D1 (config nao declarada)","escada":"1 MNQ + 1 MES, +1 de cada a cada 19%","inicio":10000.0,"saldo":10000.0,"pnl":0.0,"pnl_pct":0.0,"trades":0,"wins":0,"win_rate":0.0,"fees":0,"pos":[],"ordens":[],"eventos":[],"fills":[],"vivo":false}},"paper":{"trades":14,"wins":4,"win_rate":28.6,"net":1176.54,"fees":202.46,"balance":21176.54,"start":20000.0},"last_fill":{"contract":"/MNQH7","qty":4,"long":false,"entry":27759.25,"exit":27840.0,"gross":-646.0,"fees":10.48,"net":-656.48,"why":"STOP","at":"2026-12-22T15:24:27+00:00"},"backtest":{"A":{"trades":550,"net":10652.43,"wins":225,"win_rate":40.9,"pf":1.37,"dd":-1217.56,"saldo_final":30652.43,"inicio":20000.0,"por_sleeve":{"MGC":5535.01,"MNQ":5117.42},"de":"2025-06-13","ate":"2026-06-11","curva":[19912.91,19826.01,20062.33,19941.61,20008.95,19986.17,19912.42,19885.21,19778.17,19629.6,19997.34,19905.78,19860.22,19991.23,20056.24,20191.11,19987.95,20053.69,20007.2,19961.21,20214.31,20360.42,20195.44,20550.49,20515.13,20634.61,20547.36,20602.03,20507.78,20670.54,20658.41,20635.63,20332.41,20370.0,20391.15,20312.49,20786.19,20624.01,20600.94,20445.73,20473.17,20435.13,20451.47,20364.91,20292.35,20269.3,20268.1,20669.56,20591.15,20493.14,20577.48,20812.36,20879.84,21001.18,21115.92,21071.11,20964.28,20998.2,21193.04,21071.18,21044.35,21442.19,21259.63,21957.22,21783.46,21630.18,21556.62,21534.64,22821.87,22933.86,23066.34,23088.66,22839.6,22615.96,22648.52,22412.38,22402.42,22237.68,22316.37,22378.87,22347.05,22161.63,22471.28,22505.36,22308.97,22139.41,22132.54,22079.28,22141.07,22365.33,22514.36,22582.51,23022.61,22598.58,22950.82,22938.67,22961.09,22756.31,22859.05,22950.3,22724.83,22650.04,22942.99,23004.43,22801.83,22727.8,23068.54,23068.43,23012.87,23744.59,23483.47,23426.91,23429.75,24322.94,24080.92,23805.96,23640.3,23482.56,24869.0,23862.95,23900.66,24933.5,24703.84,24728.0,25039.39,25190.82,24917.58,25144.42,25100.09,24960.91,25240.65,25842.49,26081.33,26218.71,26161.33,26703.57,26747.47,26527.91,26502.35,26420.69,26750.93,26527.37,26232.02,25974.71,25865.55,26008.19,25868.63,26411.97,27872.17,27457.08,27257.52,27358.36,27406.29,27300.71,27555.05,27840.27,27604.31,28122.65,27873.1,28213.34,28022.96,27823.1,27943.44,28196.75,28222.16,28034.46,27932.59,28184.49,27888.99,28373.73,27948.66,27984.0,27636.54,28361.97,28437.81,28390.25,28319.19,29090.29,29137.77,29170.3,29347.85,30503.26,30824.1,30652.43],"fills":[{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-182.83,"why":"stop","at":"2026-06-03T14:30:00+00:00","saiu":"2026-06-03T15:22:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":182.88,"why":"session_end","at":"2026-06-04T14:30:00+00:00","saiu":"2026-06-04T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-141.31,"why":"stop","at":"2026-06-08T13:54:00+00:00","saiu":"2026-06-08T13:58:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":286.38,"why":"session_end","at":"2026-06-08T14:15:00+00:00","saiu":"2026-06-08T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":32.48,"why":"session_end","at":"2026-06-08T14:48:00+00:00","saiu":"2026-06-08T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-107.22,"why":"stop","at":"2026-06-09T13:48:00+00:00","saiu":"2026-06-09T13:54:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":538.5,"why":"target","at":"2026-06-09T13:57:00+00:00","saiu":"2026-06-09T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":724.13,"why":"target","at":"2026-06-09T14:00:00+00:00","saiu":"2026-06-09T14:44:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":312.48,"why":"session_end","at":"2026-06-10T14:30:00+00:00","saiu":"2026-06-10T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":139.88,"why":"session_end","at":"2026-06-10T15:00:00+00:00","saiu":"2026-06-10T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-131.52,"why":"reverse","at":"2026-06-11T13:48:00+00:00","saiu":"2026-06-11T14:03:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-266.03,"why":"stop","at":"2026-06-11T14:00:00+00:00","saiu":"2026-06-11T14:18:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":-12.52,"why":"session_end","at":"2026-06-11T14:03:00+00:00","saiu":"2026-06-11T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":106.88,"why":"session_end","at":"2026-06-11T14:45:00+00:00","saiu":"2026-06-11T15:31:00+00:00"}]},"B":{"trades":529,"net":10243.84,"wins":235,"win_rate":44.4,"pf":1.37,"dd":-1153.11,"saldo_final":30243.84,"inicio":20000.0,"por_sleeve":{"MGC":5535.01,"MNQ":4708.83},"de":"2025-06-13","ate":"2026-06-11","curva":[19912.91,19827.84,20064.16,19943.44,19971.36,19931.1,19849.49,19763.45,19714.32,19904.16,19761.6,19772.94,19800.4,19886.14,19945.45,19820.72,19846.46,19557.37,19613.11,19801.42,19898.76,20121.19,20135.63,20132.11,20202.02,20264.93,20130.07,20358.31,20324.17,20162.97,19974.28,19919.99,20018.67,19971.01,20253.14,19893.6,19943.63,19822.42,19945.86,19864.5,19799.94,19719.38,19660.82,19508.9,19671.24,19856.7,19777.84,19763.58,19847.02,20089.94,20098.32,20183.95,20237.19,20319.89,20140.63,20260.87,20428.21,20389.35,20628.02,20699.46,20904.9,21528.04,21303.89,21240.77,21436.21,22723.44,22893.68,22854.37,23014.55,22637.01,22509.45,22372.08,22377.4,22251.01,22224.3,22888.2,22699.54,22587.27,22512.08,22421.97,22436.35,22263.12,22417.46,22398.8,22548.53,22772.79,22921.82,23075.93,23431.79,23447.53,23897.37,23526.05,23651.29,23425.09,23694.43,23527.57,23472.86,23415.86,23575.3,23295.6,23385.05,23491.21,23435.65,24043.86,23855.21,23842.48,23643.92,23757.85,24121.6,24136.98,23991.71,23769.36,23715.8,25097.05,24161.46,24195.9,24834.01,24829.35,25035.79,25476.03,25244.59,24996.02,24961.45,25608.79,25285.46,25351.28,25561.42,25988.86,26074.34,26045.08,26587.32,26631.22,26411.66,26386.1,26304.44,26634.68,26411.12,26115.77,25858.46,25749.3,25820.02,25680.46,26255.9,27151.77,27022.07,26982.51,26867.7,26906.12,27029.56,27557.46,27623.18,27226.86,27745.18,27745.51,27555.13,27627.51,27747.85,28001.16,28078.4,27886.64,27784.77,28594.67,28260.47,28567.21,28501.45,28592.57,28003.18,28511.71,28543.55,28681.99,29023.33,29149.53,29208.57,29282.62,30915.78,30930.62,30243.84],"fills":[{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":32.48,"why":"session_end","at":"2026-06-03T14:21:00+00:00","saiu":"2026-06-03T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-79.12,"why":"session_end","at":"2026-06-03T14:30:00+00:00","saiu":"2026-06-03T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":182.88,"why":"session_end","at":"2026-06-04T14:30:00+00:00","saiu":"2026-06-04T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-141.31,"why":"stop","at":"2026-06-08T13:54:00+00:00","saiu":"2026-06-08T13:58:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":32.48,"why":"session_end","at":"2026-06-08T14:48:00+00:00","saiu":"2026-06-08T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-107.22,"why":"stop","at":"2026-06-09T13:48:00+00:00","saiu":"2026-06-09T13:54:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":538.5,"why":"target","at":"2026-06-09T13:57:00+00:00","saiu":"2026-06-09T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":1201.88,"why":"session_end","at":"2026-06-09T14:15:00+00:00","saiu":"2026-06-09T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":312.48,"why":"session_end","at":"2026-06-10T14:30:00+00:00","saiu":"2026-06-10T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":-166.12,"why":"session_end","at":"2026-06-10T15:15:00+00:00","saiu":"2026-06-10T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-131.52,"why":"reverse","at":"2026-06-11T13:48:00+00:00","saiu":"2026-06-11T14:03:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-440.64,"why":"stop","at":"2026-06-11T14:00:00+00:00","saiu":"2026-06-11T14:56:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":-12.52,"why":"session_end","at":"2026-06-11T14:03:00+00:00","saiu":"2026-06-11T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":-233.62,"why":"session_end","at":"2026-06-11T15:00:00+00:00","saiu":"2026-06-11T15:31:00+00:00"}]},"C":{"trades":566,"net":10575.77,"wins":227,"win_rate":40.1,"pf":1.4,"dd":-1083.38,"saldo_final":30575.77,"inicio":20000.0,"por_sleeve":{"MGC":5535.01,"MNQ":5040.76},"de":"2025-06-13","ate":"2026-06-11","curva":[19912.91,19908.17,20144.49,20023.77,20088.89,20055.03,20016.7,20044.63,19937.59,19829.08,20088.86,19997.3,19951.74,20066.13,20166.83,20215.6,20240.14,20279.61,20094.74,20154.23,20373.25,20516.41,20498.41,20718.78,20589.56,20737.06,20717.84,20733.54,20657.02,20819.98,20821.63,20627.06,20342.05,20610.34,20490.3,20413.89,20351.87,20543.88,20388.28,20409.05,20253.84,20281.28,20296.13,20202.96,20116.4,20043.84,19864.39,19890.11,20052.45,20141.89,20066.49,19941.77,20025.21,20190.09,20248.57,20428.91,20447.55,20470.5,20540.34,20593.42,20647.65,20733.8,20805.24,21010.68,21028.64,21110.16,21125.54,21029.94,21393.88,22681.11,22535.48,22997.88,23096.13,22846.59,22563.77,22385.43,22354.53,22151.42,22017.28,22036.49,22316.07,22596.99,22374.94,22245.65,22299.37,22313.75,22209.42,22239.86,22165.24,22212.15,22309.44,22664.3,22637.73,22635.28,22685.89,22524.04,22973.88,22791.99,22914.35,22861.53,23111.68,22986.29,22860.78,22786.74,23160.58,22974.48,22943.2,23199.74,23766.81,23517.8,23396.61,23807.94,23644.31,23624.75,24244.64,24002.62,23603.25,23411.5,23253.76,24743.9,23849.38,24549.04,24307.46,23851.75,24397.29,24115.96,24251.46,24672.53,24748.28,24424.98,24533.82,24471.94,24463.38,24479.1,24856.34,25452.78,25522.66,25205.06,25827.91,26100.21,25865.65,25668.09,25874.53,26042.04,25966.38,25630.03,25417.72,25198.94,25133.18,25282.94,25524.38,25570.66,26587.51,26494.82,26295.26,26165.23,26273.11,26167.53,26364.33,27021.5,26785.54,27359.01,27182.22,27237.0,27210.75,27373.48,27245.68,27548.45,27986.36,28178.72,28092.24,27990.37,28327.77,28104.93,28305.71,28271.79,28411.6,28070.32,28863.47,28831.15,28730.59,28752.53,29362.08,29457.69,29590.22,29198.42,29662.18,30383.52,30104.4],"fills":[{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-93.47,"why":"stop","at":"2026-06-03T14:30:00+00:00","saiu":"2026-06-03T14:36:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-113.05,"why":"stop","at":"2026-06-04T14:30:00+00:00","saiu":"2026-06-04T14:48:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-141.31,"why":"stop","at":"2026-06-08T13:54:00+00:00","saiu":"2026-06-08T13:58:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-137.44,"why":"stop","at":"2026-06-08T14:15:00+00:00","saiu":"2026-06-08T14:17:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":32.48,"why":"session_end","at":"2026-06-08T14:48:00+00:00","saiu":"2026-06-08T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-107.22,"why":"stop","at":"2026-06-09T13:48:00+00:00","saiu":"2026-06-09T13:54:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":538.5,"why":"target","at":"2026-06-09T13:57:00+00:00","saiu":"2026-06-09T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":268.98,"why":"target","at":"2026-06-09T14:00:00+00:00","saiu":"2026-06-09T14:13:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":312.48,"why":"session_end","at":"2026-06-10T14:30:00+00:00","saiu":"2026-06-10T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":139.88,"why":"session_end","at":"2026-06-10T15:00:00+00:00","saiu":"2026-06-10T15:31:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":true,"net":-131.52,"why":"reverse","at":"2026-06-11T13:48:00+00:00","saiu":"2026-06-11T14:03:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":true,"net":-135.08,"why":"stop","at":"2026-06-11T14:00:00+00:00","saiu":"2026-06-11T14:14:00+00:00"},{"sleeve":"MGC","contract":"/MGCG7","long":false,"net":-12.52,"why":"session_end","at":"2026-06-11T14:03:00+00:00","saiu":"2026-06-11T15:31:00+00:00"},{"sleeve":"MNQ","contract":"/MNQH7","long":false,"net":471.37,"why":"target","at":"2026-06-11T14:45:00+00:00","saiu":"2026-06-11T15:01:00+00:00"}]}},"account":{"number":"PAPER-A","balance":21176.54,"start":20000.0,"pnl":1176.5400000000009,"pnl_pct":5.882699999999996},"positions":[],"orders":[],"ok":true,"executor":true,"quotes":{},"indicators":{},"bars":{},"series":{},"bars_at":null,"feed":{"vivo":false,"idade_s":null,"limite_s":480,"erro":"SystemExit: OAuth failed (400): {\"error_code\":\"invalid_grant\",\"error_description\":\"Grant revoked\"}\n  -> the grant is revoked/expired. Create a NEW personal OAuth grant and ","desde":"23/12 15:40","nunca":true},"config":{"start_size":6,"step":0.12,"inc":1,"cap":400,"floor":13000.0,"trail":0.3,"mode":"PAPEL \u00b7 INSTANTANEO 26/12 15:19 EST","allhours":false}};
+let ultimoOk=0, pollando=false;
+// Nao fala com o servidor do desk (ele nao existe fora daquele Mac):
+// le o state.json publicado ao lado desta pagina. O ?t= fura o cache
+// do CDN do GitHub, que senao serviria o arquivo velho por minutos.
+const VIVO="https://tridesk-state.tridesk.workers.dev/state";
+// AO VIVO pelo Worker da Cloudflare. O GitHub nao consegue servir
+// dado vivo -- medido em 17/12: Pages limita a ~10 builds/hora e o
+// raw.githubusercontent serve com max-age=300 ignorando ?t= (a marca
+// de teste levou >145s para aparecer). O Worker com Durable Object
+// devolve o que acabou de receber: medido em 205 ms.
+// state.json fica como PLANO B, para a pagina nunca ficar muda se o
+// Worker cair -- mas ai o relogio denuncia a idade.
+async function poll(){
+  if(pollando) return; pollando=true;
+  for(const u of [VIVO, 'state.json?t='+Date.now()]){
+    if(!u) continue;
+    try{
+      const r=await fetch(u,{cache:'no-store'});
+      if(!r.ok) continue;
+      const j=await r.json(); ultimoOk=Date.now();
+      pollando=false; render(j); return;
+    }catch(e){}
+  }
+  pollando=false;
+  if(!ultimoOk) render(JSON.parse(JSON.stringify(SNAPSHOT)));
+}
+// O relogio bate sozinho: e' o unico jeito de a pagina conseguir
+// dizer 'o dado que voce esta vendo esta velho'.
+function batida(){
+  const el=document.querySelector('#t-idade'); if(!el) return;
+  if(!ultimoOk){ el.textContent='sem contato'; el.style.color='var(--dn)'; return }
+  const s=Math.round((Date.now()-ultimoOk)/1000);
+  el.textContent = s<=2 ? 'agora' : (s<120 ? 'ha '+s+'s'
+                   : 'ha '+Math.round(s/60)+' min');
+  el.style.color = s>180 ? 'var(--dn)' : '';
+}
+poll();setInterval(poll,2000);setInterval(batida,1000);batida();
+// O mapa redesenha a 30 quadros por segundo com os MESMOS dados; o poll de
+// 3s so troca os dados. Separar as duas coisas mantem a animacao fluida sem
+// martelar o servidor.
+(function anima(){ if(S.bars) mapa(S); setTimeout(()=>requestAnimationFrame(anima),33) })();
+addEventListener("resize",()=>render(S));
+</script>
+</body></html>
